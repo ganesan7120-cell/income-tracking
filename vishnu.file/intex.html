@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Income Kanakku Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{
+  margin:0;
+  font-family:Segoe UI, sans-serif;
+  background:#f4f6fb;
+}
+.container{padding:20px}
+h2{margin-bottom:5px}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:15px;
+  margin-bottom:20px;
+}
+.card{
+  color:#fff;
+  padding:18px;
+  border-radius:14px;
+}
+.green{background:linear-gradient(135deg,#2af598,#009efd)}
+.blue{background:linear-gradient(135deg,#4facfe,#00f2fe)}
+.red{background:linear-gradient(135deg,#fa709a,#fee140)}
+.purple{background:linear-gradient(135deg,#a18cd1,#fbc2eb)}
+.card p{margin:0;font-size:14px}
+.card h3{margin-top:8px}
+
+.section{
+  background:#fff;
+  padding:15px;
+  margin-top:25px;
+  border-radius:14px;
+}
+input,select,button{
+  width:100%;
+  padding:10px;
+  margin-top:8px;
+  border-radius:8px;
+  border:1px solid #ccc;
+}
+button{
+  background:#4facfe;
+  color:#fff;
+  border:none;
+  cursor:pointer;
+}
+button:hover{opacity:0.9}
+
+.expense-boxes{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:15px;
+  margin-top:15px;
+}
+.exp-box{
+  border-radius:12px;
+  padding:15px;
+  color:#fff;
+  text-align:center;
+  font-weight:600;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h2>Income Kanakku Dashboard</h2>
+<p>Track every rupee – small or big expense</p>
+
+<!-- SUMMARY -->
+<div class="cards">
+  <div class="card green"><p>Total Balance</p><h3>₹ <span id="balance">0</span></h3></div>
+  <div class="card blue"><p>Total Income</p><h3>₹ <span id="income">0</span></h3></div>
+  <div class="card red"><p>Total Expenses</p><h3>₹ <span id="expense">0</span></h3></div>
+  <div class="card purple"><p>Total Savings</p><h3>₹ <span id="savings">0</span></h3></div>
+</div>
+
+<!-- ADD INCOME -->
+<div class="section">
+<h4>Add Income</h4>
+<input type="number" id="incomeAmount" placeholder="Income Amount">
+<button onclick="addIncome()">Add Income</button>
+</div>
+
+<!-- QUICK SMALL EXPENSE -->
+<div class="section">
+<h4>Quick Small Expense 🧾</h4>
+<input type="number" id="quickAmount" placeholder="₹ 5, 10, 20...">
+<select id="quickCategory">
+  <option>Tea ☕</option>
+  <option>Snacks</option>
+  <option>Food</option>
+  <option>Petrol</option>
+</select>
+<button onclick="addQuickExpense()">Add Small Expense</button>
+</div>
+
+<!-- DETAILED EXPENSE -->
+<div class="section">
+<h4>Detailed Expense</h4>
+<input type="number" id="expAmount" placeholder="Expense Amount">
+<select id="expCategory">
+  <option>Food</option>
+  <option>Petrol</option>
+  <option>Loan</option>
+  <option>EMI</option>
+  <option>Current Bill</option>
+  <option>Gas Bill</option>
+  <option>Medical Bill</option>
+  <option>Grocery Bill</option>
+  <option>TV Cable</option>
+  <option>Recharge</option>
+</select>
+<button onclick="addExpense()">Add Expense</button>
+</div>
+
+<!-- SAVINGS -->
+<div class="section">
+<h4>Savings / Investments 💰</h4>
+<input type="number" id="saveAmount" placeholder="Saving Amount">
+<select id="saveType">
+  <option>DigiGold (Thangamayil)</option>
+  <option>Gold Saving</option>
+  <option>Silver Saving</option>
+  <option>Mutual Fund</option>
+  <option>RD</option>
+  <option>FD</option>
+  <option>Chit Fund</option>
+  <option>Stock Investment</option>
+</select>
+<button onclick="addSaving()">Add Saving</button>
+</div>
+
+<!-- EXPENSE BOXES -->
+<div class="section">
+<h4>Expenses by Category</h4>
+<div class="expense-boxes" id="expenseBoxes"></div>
+</div>
+</div>
+
+<script>
+/* ===== LOAD FROM LOCAL STORAGE ===== */
+let totalIncome = Number(localStorage.getItem("totalIncome")) || 0;
+let totalExpense = Number(localStorage.getItem("totalExpense")) || 0;
+let totalSaving = Number(localStorage.getItem("totalSaving")) || 0;
+
+let expenseData = JSON.parse(localStorage.getItem("expenseData")) || {
+  "Food":0,"Petrol":0,"Loan":0,"EMI":0,
+  "Current Bill":0,"Gas Bill":0,"Medical Bill":0,
+  "Grocery Bill":0,"TV Cable":0,"Recharge":0,
+  "Tea ☕":0,"Snacks":0
+};
+
+const colors = ["#2af598","#4facfe","#fa709a","#a18cd1",
+"#f6d365","#43e97b","#fbc2eb","#fda085",
+"#ff7eb9","#6a82fb","#f5af19","#ff6f61"];
+
+function saveData(){
+  localStorage.setItem("totalIncome", totalIncome);
+  localStorage.setItem("totalExpense", totalExpense);
+  localStorage.setItem("totalSaving", totalSaving);
+  localStorage.setItem("expenseData", JSON.stringify(expenseData));
+}
+
+function addIncome(){
+  let amt = Number(incomeAmount.value);
+  if(amt>0){
+    totalIncome += amt;
+    saveData(); updateUI();
+    incomeAmount.value="";
+  }
+}
+
+function addQuickExpense(){
+  let amt = Number(quickAmount.value);
+  let cat = quickCategory.value;
+  if(amt>0){
+    totalExpense += amt;
+    expenseData[cat] += amt;
+    saveData(); updateUI();
+    quickAmount.value="";
+  }
+}
+
+function addExpense(){
+  let amt = Number(expAmount.value);
+  let cat = expCategory.value;
+  if(amt>0){
+    totalExpense += amt;
+    expenseData[cat] += amt;
+    saveData(); updateUI();
+    expAmount.value="";
+  }
+}
+
+function addSaving(){
+  let amt = Number(saveAmount.value);
+  if(amt>0){
+    totalSaving += amt;
+    saveData(); updateUI();
+    saveAmount.value="";
+  }
+}
+
+function updateUI(){
+  income.innerText = totalIncome;
+  expense.innerText = totalExpense;
+  savings.innerText = totalSaving;
+  balance.innerText = totalIncome - (totalExpense + totalSaving);
+
+  const container = document.getElementById("expenseBoxes");
+  container.innerHTML="";
+  const totalExp = Object.values(expenseData).reduce((a,b)=>a+b,0);
+  let i=0;
+  for(let cat in expenseData){
+    if(expenseData[cat]>0){
+      let perc = ((expenseData[cat]/totalExp)*100).toFixed(1);
+      let box=document.createElement("div");
+      box.className="exp-box";
+      box.style.background=colors[i%colors.length];
+      box.innerHTML=`<p>${cat}</p><h3>₹${expenseData[cat]} (${perc}%)</h3>`;
+      container.appendChild(box);
+      i++;
+    }
+  }
+}
+
+/* LOAD UI ON REFRESH */
+updateUI();
+</script>
+</body>
+</html>
